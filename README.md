@@ -4,7 +4,7 @@ A zero-dependency, mobile-friendly full-stack web application built with **Node.
 
 ## Features
 
-- **Password Sign-In & Session Auth**: Protected by `APP_PASSWORD` with HMAC-signed `HttpOnly` cookies (default local password: `1234` — change via `APP_PASSWORD` env var).
+- **Email + Password Sign-In**: Protected by `APP_EMAIL` and `APP_PASSWORD` with HMAC-signed `HttpOnly` cookies (default local login: `admin@example.com` / `1234` — set via environment variables when hosting).
 - **Maid Meal Tracker (Date-wise)**:
   - Log **0 Meals** (Office/Off — ₹0), **1 Meal** (₹125), or **2 Meals** (₹250) per day, with configurable per-meal rate and optional notes.
   - Color-coded monthly calendar (blocks future dates), payment history, and CSV export.
@@ -38,7 +38,7 @@ git push -u origin main
 2. Launch & set your password:
    ```bash
    fly launch --no-deploy
-   fly secrets set APP_PASSWORD="your-strong-password"
+   fly secrets set APP_EMAIL="your-email@example.com" APP_PASSWORD="your-strong-password"
    fly deploy
    ```
    `fly.toml` mounts a persistent volume at `/app/data` so your `db.json` survives restarts and deployments for the full year.

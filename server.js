@@ -8,10 +8,11 @@ const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
+const APP_EMAIL = (process.env.APP_EMAIL || "admin@example.com").trim().toLowerCase();
 const APP_PASSWORD = process.env.APP_PASSWORD || "1234";
 const SESSION_SECRET =
   process.env.SESSION_SECRET ||
-  crypto.createHash("sha256").update(`${APP_PASSWORD}:maid-tracker-session`).digest("hex");
+  crypto.createHash("sha256").update(`${APP_EMAIL}:${APP_PASSWORD}:maid-tracker-session`).digest("hex");
 const COOKIE_NAME = "maid_session";
 
 const MIME_TYPES = {
@@ -213,10 +214,12 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && pathname === "/api/auth/login") {
       const body = await readJsonBody(req);
-      if (!safeCompare(body.password || "", APP_PASSWORD)) {
-        return sendJson(res, 401, { error: "Incorrect password" });
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!safeCompare(email, APP_EMAIL) || !safeCompare(password, APP_PASSWORD)) {
+        return sendJson(res, 401, { error: "Invalid email or password" });
       }
-      const token = signToken(`user:${Date.now()}`);
+      const token = signToken(`${APP_EMAIL}:${Date.now()}`);
       res.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
         "Set-Cookie": `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000`

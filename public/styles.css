@@ -248,6 +248,7 @@ body {
 input[type="date"],
 input[type="number"],
 input[type="text"],
+input[type="email"],
 input[type="password"] {
   border: 1px solid var(--border);
   border-radius: 9px;

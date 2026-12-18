@@ -10,5 +10,7 @@ services:
         value: 3000
       - key: DATA_DIR
         value: /app/data
+      - key: APP_EMAIL
+        value: your-email@example.com
       - key: APP_PASSWORD
         generateValue: true

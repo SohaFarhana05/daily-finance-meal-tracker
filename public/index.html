@@ -14,8 +14,12 @@
         <span class="brand-icon">🔐</span>
       </div>
       <h2>Daily Finance &amp; Meal Tracker</h2>
-      <p class="muted" style="margin-bottom: 18px;">Sign in with your password to access your tracker</p>
+      <p class="muted" style="margin-bottom: 18px;">Sign in with your email and password to access your tracker</p>
       <form id="form-login" class="modal-body">
+        <div class="field-row" style="text-align: left;">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email" />
+        </div>
         <div class="field-row" style="text-align: left;">
           <label for="login-password">Password</label>
           <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />

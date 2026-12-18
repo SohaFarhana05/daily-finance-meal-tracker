@@ -1112,6 +1112,7 @@ document.getElementById("btn-save-all-emis").addEventListener("click", async () 
 
 document.getElementById("form-login").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
   const errEl = document.getElementById("login-error");
   errEl.classList.add("hidden");
@@ -1119,11 +1120,11 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password })
+    body: JSON.stringify({ email, password })
   });
 
   if (!res.ok) {
-    errEl.textContent = "Incorrect password. Please try again.";
+    errEl.textContent = "Incorrect email or password. Please try again.";
     errEl.classList.remove("hidden");
     return;
   }
