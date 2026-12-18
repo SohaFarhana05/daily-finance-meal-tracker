@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maid Meal Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sign-In Screen -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-card">
+      <div class="brand" style="justify-content: center; margin-bottom: 12px;">
+        <span class="brand-icon">🔐</span>
+      </div>
+      <h2>Daily Finance &amp; Meal Tracker</h2>
+      <p class="muted" style="margin-bottom: 18px;">Sign in with your password to access your tracker</p>
+      <form id="form-login" class="modal-body">
+        <div class="field-row" style="text-align: left;">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />
+        </div>
+        <p id="login-error" class="login-error hidden"></p>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🍽️</span>
+        <div>
+          <h1 id="app-title">Maid Meal Tracker</h1>
+          <p class="subtitle">Daily date-wise meal &amp; expense log</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-export" class="btn btn-secondary" title="Export current month to CSV">
+          Export CSV
+        </button>
+        <button id="btn-settings" class="btn btn-secondary" title="Configure rate &amp; maid name">
+          Settings
+        </button>
+        <button id="btn-logout" class="btn btn-ghost" title="Sign out">
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <nav class="tab-bar" role="tablist" aria-label="Tracker sections">
+      <button type="button" class="tab-btn active" data-tab="meals" role="tab" aria-selected="true">
+        🍽️ Maid Meals
+      </button>
+      <button type="button" class="tab-btn" data-tab="expenses" role="tab" aria-selected="false">
+        💸 Expense Bucket
+      </button>
+      <button type="button" class="tab-btn" data-tab="emis" role="tab" aria-selected="false">
+        🏦 EMIs
+      </button>
+    </nav>
+
+    <div id="tab-meals">
+
+    <!-- Summary Strip -->
+    <section class="summary-grid" aria-label="Monthly and overall summary">
+      <div class="stat-card accent">
+        <span class="stat-label" id="stat-month-label">This Month</span>
+        <strong class="stat-value" id="stat-month-amount">₹0</strong>
+        <span class="stat-sub" id="stat-month-meals">0 meals · 0 days cooked</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Office / 0-Meal Days</span>
+        <strong class="stat-value" id="stat-office-days">0</strong>
+        <span class="stat-sub">Days skipped this month</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Balance Due</span>
+        <strong class="stat-value" id="stat-balance-due">₹0</strong>
+        <span class="stat-sub" id="stat-balance-sub">All-time accrued minus paid</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Rate per Meal</span>
+        <strong class="stat-value" id="stat-rate">₹125</strong>
+        <span class="stat-sub" id="stat-two-rate">2 meals = ₹250</span>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- Left: Selected Date Logger -->
+      <section class="card logger-card" aria-label="Log meal for selected date">
+        <div class="card-header">
+          <div>
+            <h2>Daily Entry</h2>
+            <p class="muted" id="selected-date-pretty">Today</p>
+          </div>
+          <div class="date-nav">
+            <button id="btn-prev-day" class="icon-btn" title="Previous day" aria-label="Previous day">‹</button>
+            <input type="date" id="date-picker" aria-label="Select date" />
+            <button id="btn-next-day" class="icon-btn" title="Next day" aria-label="Next day">›</button>
+            <button id="btn-today" class="btn btn-small btn-ghost">Today</button>
+          </div>
+        </div>
+
+        <div class="meal-options" role="group" aria-label="Select number of meals">
+          <button type="button" class="meal-btn" data-meals="0">
+            <span class="meal-emoji">🏢</span>
+            <span class="meal-title">0 Meals</span>
+            <span class="meal-desc">Ate in office / Off</span>
+            <span class="meal-price">₹0</span>
+          </button>
+          <button type="button" class="meal-btn" data-meals="1">
+            <span class="meal-emoji">🍛</span>
+            <span class="meal-title">1 Meal</span>
+            <span class="meal-desc">One time</span>
+            <span class="meal-price" id="price-1-meal">₹125</span>
+          </button>
+          <button type="button" class="meal-btn" data-meals="2">
+            <span class="meal-emoji">🍲</span>
+            <span class="meal-title">2 Meals</span>
+            <span class="meal-desc">Two times</span>
+            <span class="meal-price" id="price-2-meals">₹250</span>
+          </button>
+        </div>
+
+        <!-- Optional slot selector when 1 meal is chosen -->
+        <div id="slot-row" class="slot-row hidden">
+          <span class="field-label">Which meal?</span>
+          <div class="chip-group">
+            <button type="button" class="chip" data-slot="morning">Morning / Lunch</button>
+            <button type="button" class="chip" data-slot="evening">Evening / Dinner</button>
+          </div>
+        </div>
+
+        <div class="entry-details">
+          <div class="field-row">
+            <label for="day-rate">Rate for this day (₹)</label>
+            <input type="number" id="day-rate" min="0" step="1" />
+          </div>
+          <div class="field-row">
+            <label for="day-note">Note (optional)</label>
+            <input type="text" id="day-note" maxlength="200" placeholder="e.g. Ate lunch at office, guests..." />
+          </div>
+        </div>
+
+        <div class="logger-footer">
+          <div class="day-status" id="day-status">Not logged yet</div>
+          <div class="logger-actions">
+            <button id="btn-clear-day" class="btn btn-ghost btn-small hidden">Clear Day</button>
+            <button id="btn-save-day" class="btn btn-primary">Save Entry</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Monthly Calendar -->
+      <section class="card calendar-card" aria-label="Monthly calendar view">
+        <div class="card-header">
+          <h2 id="calendar-month-title">December 2026</h2>
+          <div class="month-nav">
+            <button id="btn-prev-month" class="icon-btn" title="Previous month" aria-label="Previous month">‹</button>
+            <button id="btn-current-month" class="btn btn-small btn-ghost">This Month</button>
+            <button id="btn-next-month" class="icon-btn" title="Next month" aria-label="Next month">›</button>
+          </div>
+        </div>
+
+        <div class="calendar-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div id="calendar-grid" class="calendar-grid"></div>
+
+        <div class="legend">
+          <span><i class="dot dot-2"></i> 2 Meals</span>
+          <span><i class="dot dot-1"></i> 1 Meal</span>
+          <span><i class="dot dot-0"></i> 0 Meals (Office)</span>
+          <span><i class="dot dot-none"></i> Unlogged</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom: Date-wise Log & Payments -->
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Date-wise Log (<span id="log-month-label">This Month</span>)</h2>
+          <span class="muted" id="log-count">0 entries</span>
+        </div>
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Meals</th>
+                <th>Rate</th>
+                <th>Amount</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr><td colspan="5" class="empty-cell">No entries for this month yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Payments</h2>
+          <button id="btn-add-payment" class="btn btn-small btn-primary">+ Record Payment</button>
+        </div>
+        <div id="payments-list" class="payments-list">
+          <p class="muted">No payments recorded yet.</p>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- Tab 2: Daily Expense Bucket -->
+    <div id="tab-expenses" class="hidden">
+      <section class="summary-grid" aria-label="Expense bucket summary">
+        <div class="stat-card accent-purple">
+          <span class="stat-label" id="exp-month-label">This Month Bucket</span>
+          <strong class="stat-value" id="exp-month-total">₹0</strong>
+          <span class="stat-sub" id="exp-month-count">0 items spent</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Today's Spend</span>
+          <strong class="stat-value" id="exp-today-total">₹0</strong>
+          <span class="stat-sub" id="exp-today-count">0 items today</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">On Me (Personal)</span>
+          <strong class="stat-value" id="exp-personal-total">₹0</strong>
+          <span class="stat-sub">Personal spend this month</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Combined Month Total</span>
+          <strong class="stat-value" id="exp-combined-total">₹0</strong>
+          <span class="stat-sub" id="exp-combined-sub">Maid + Expense Bucket</span>
+        </div>
+      </section>
+
+      <main class="main-grid">
+        <section class="card" aria-label="Add expense to bucket">
+          <div class="card-header">
+            <div>
+              <h2>Add to Expense Bucket</h2>
+              <p class="muted">Log how much you spent &amp; the reason</p>
+            </div>
+          </div>
+          <form id="form-expense" class="expense-form">
+            <div class="entry-details">
+              <div class="field-row">
+                <label for="exp-date">Date</label>
+                <input type="date" id="exp-date" required />
+              </div>
+              <div class="field-row">
+                <label for="exp-amount">Amount Spent (₹)</label>
+                <input type="number" id="exp-amount" min="1" step="1" placeholder="e.g. 150" required />
+              </div>
+            </div>
+            <div class="field-row" style="margin-bottom: 14px;">
+              <label for="exp-reason">Reason / What did you spend on?</label>
+              <input type="text" id="exp-reason" maxlength="200" placeholder="e.g. Lunch at office, tea, cab, groceries..." required />
+            </div>
+            <div class="field-row" style="margin-bottom: 16px;">
+              <label>Bucket / Category</label>
+              <div class="chip-group wrap-chips" id="exp-category-chips">
+                <button type="button" class="exp-chip active" data-category="Personal">On Me (Personal)</button>
+                <button type="button" class="exp-chip" data-category="Food & Tea">Food &amp; Tea</button>
+                <button type="button" class="exp-chip" data-category="Groceries">Groceries</button>
+                <button type="button" class="exp-chip" data-category="Travel">Travel</button>
+                <button type="button" class="exp-chip" data-category="Other">Other</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">+ Add to Bucket</button>
+          </form>
+
+          <div class="category-breakdown" id="exp-category-breakdown"></div>
+        </section>
+
+        <section class="card" aria-label="Monthly expense list">
+          <div class="card-header">
+            <h2 id="exp-list-month-title">December 2026</h2>
+            <div class="month-nav">
+              <button id="btn-exp-prev-month" class="icon-btn" title="Previous month" aria-label="Previous month">‹</button>
+              <button id="btn-exp-curr-month" class="btn btn-small btn-ghost">This Month</button>
+              <button id="btn-exp-next-month" class="icon-btn" title="Next month" aria-label="Next month">›</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Reason</th>
+                  <th>Amount</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="exp-tbody">
+                <tr><td colspan="5" class="empty-cell">No expenses logged for this month yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Tab 3: EMI Tracker -->
+    <div id="tab-emis" class="hidden">
+      <section class="summary-grid" aria-label="EMI summary">
+        <div class="stat-card accent-teal">
+          <span class="stat-label">Monthly EMI Target</span>
+          <strong class="stat-value" id="emi-monthly-target">₹0</strong>
+          <span class="stat-sub" id="emi-count-sub">0 active EMIs</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label" id="emi-paid-month-label">Paid This Month</span>
+          <strong class="stat-value" id="emi-paid-month">₹0</strong>
+          <span class="stat-sub" id="emi-paid-month-sub">0 payments logged</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Remaining</span>
+          <strong class="stat-value" id="emi-total-remaining">₹0</strong>
+          <span class="stat-sub" id="emi-total-paid-sub">Includes carried-forward</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">All-in Month Outflow</span>
+          <strong class="stat-value" id="emi-all-in-total">₹0</strong>
+          <span class="stat-sub" id="emi-all-in-sub">Maid + Bucket + EMIs</span>
+        </div>
+      </section>
+
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h2>Monthly EMI Sheet (<span id="emi-sheet-month-label">December 2026</span>)</h2>
+            <p class="muted">Enter Paid &amp; Actual Cut — Interest is calculated automatically (Paid − Actual Cut)</p>
+          </div>
+          <div class="month-nav">
+            <button id="btn-emi-prev-month" class="icon-btn" title="Previous month" aria-label="Previous month">‹</button>
+            <button id="btn-emi-curr-month" class="btn btn-small btn-ghost">This Month</button>
+            <button id="btn-emi-next-month" class="icon-btn" title="Next month" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="log-table emi-sheet-table">
+            <thead>
+              <tr>
+                <th>EMI</th>
+                <th>Amount Paid (₹)</th>
+                <th>Actual Cut (₹)</th>
+                <th>Interest (Auto)</th>
+                <th>Note</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="emi-sheet-tbody"></tbody>
+          </table>
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+          <button id="btn-save-all-emis" class="btn btn-primary">Save All EMIs for This Month</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Your 3 EMIs Overview</h2>
+            <p class="muted">Set Total Loan, Fixed/Flexible type, and Carried Forward till last month</p>
+          </div>
+          <button id="btn-add-emi" class="btn btn-secondary btn-small">+ Add EMI</button>
+        </div>
+        <div id="emi-cards-grid" class="emi-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="settings-title">Tracker Settings</h3>
+        <button class="icon-btn modal-close" data-close="modal-settings">&times;</button>
+      </div>
+      <form id="form-settings" class="modal-body">
+        <div class="field-row">
+          <label for="setting-maid-name">Maid / Cook Name</label>
+          <input type="text" id="setting-maid-name" required />
+        </div>
+        <div class="field-row">
+          <label for="setting-rate">Default Rate per Meal (₹)</label>
+          <input type="number" id="setting-rate" min="0" step="1" required />
+          <small class="muted">1 meal = 1× rate, 2 meals = 2× rate (e.g. ₹125 → ₹250)</small>
+        </div>
+        <div class="backup-box">
+          <span class="field-label">Data Backup &amp; Restore</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
+            <button type="button" id="btn-backup-json" class="btn btn-secondary btn-small">Download Backup (JSON)</button>
+            <label class="btn btn-secondary btn-small" style="cursor: pointer;">
+              Restore Backup
+              <input type="file" id="input-restore-json" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-settings">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="modal-payment" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="payment-title">Record Payment</h3>
+        <button class="icon-btn modal-close" data-close="modal-payment">&times;</button>
+      </div>
+      <form id="form-payment" class="modal-body">
+        <div class="field-row">
+          <label for="payment-date">Payment Date</label>
+          <input type="date" id="payment-date" required />
+        </div>
+        <div class="field-row">
+          <label for="payment-amount">Amount Paid (₹)</label>
+          <input type="number" id="payment-amount" min="1" step="1" required />
+        </div>
+        <div class="field-row">
+          <label for="payment-note">Note (optional)</label>
+          <input type="text" id="payment-note" placeholder="e.g. December settlement via UPI" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-payment">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EMI Add/Edit Modal -->
+  <div id="modal-emi" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-emi-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-emi-title">Add EMI</h3>
+        <button class="icon-btn modal-close" data-close="modal-emi">&times;</button>
+      </div>
+      <form id="form-emi" class="modal-body">
+        <input type="hidden" id="emi-edit-id" />
+        <div class="field-row">
+          <label for="emi-name">EMI Name</label>
+          <input type="text" id="emi-name" placeholder="e.g. HDFC Bank EMI, SBI EMI, Self Pay..." required />
+        </div>
+        <div class="field-row">
+          <label>EMI Type</label>
+          <div class="chip-group">
+            <button type="button" class="emi-type-chip active" data-type="fixed">Fixed Monthly (Bank)</button>
+            <button type="button" class="emi-type-chip" data-type="flexible">Flexible (Pay Yourself)</button>
+          </div>
+          <input type="hidden" id="emi-type" value="fixed" />
+        </div>
+        <div class="field-row">
+          <label for="emi-total">Total Loan / Target Amount (₹)</label>
+          <input type="number" id="emi-total" min="0" step="1" placeholder="e.g. 60000" required />
+        </div>
+        <div class="field-row" id="emi-monthly-row">
+          <label for="emi-monthly">Fixed Monthly EMI Amount (₹)</label>
+          <input type="number" id="emi-monthly" min="0" step="1" placeholder="e.g. 5000" required />
+        </div>
+        <div class="field-row">
+          <label for="emi-carried">Carried Forward — Actual Cut / Principal (₹)</label>
+          <input type="number" id="emi-carried" min="0" step="1" value="0" required />
+          <small class="muted">Actual debt/debit cut already paid in past months (reduces remaining balance)</small>
+        </div>
+        <div class="field-row">
+          <label for="emi-carried-interest">Carried Forward — Interest Already Paid (₹)</label>
+          <input type="number" id="emi-carried-interest" min="0" step="1" value="0" required />
+          <small class="muted">Interest already paid in past months (tracked in total interest)</small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-emi">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save EMI</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record EMI Payment Modal -->
+  <div id="modal-emi-pay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-emi-pay-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-emi-pay-title">Pay EMI</h3>
+        <button class="icon-btn modal-close" data-close="modal-emi-pay">&times;</button>
+      </div>
+      <form id="form-emi-pay" class="modal-body">
+        <input type="hidden" id="emi-pay-id" />
+        <div class="field-row">
+          <label for="emi-pay-date">Payment Date</label>
+          <input type="date" id="emi-pay-date" required />
+        </div>
+        <div class="field-row">
+          <label for="emi-pay-amount">Total Amount Given (₹)</label>
+          <input type="number" id="emi-pay-amount" min="1" step="1" required />
+        </div>
+        <div class="entry-details" style="margin-bottom: 0;">
+          <div class="field-row">
+            <label for="emi-pay-principal">Actual Cut (₹)</label>
+            <input type="number" id="emi-pay-principal" min="0" step="1" required />
+          </div>
+          <div class="field-row">
+            <label for="emi-pay-interest">Interest (₹)</label>
+            <input type="number" id="emi-pay-interest" min="0" step="1" value="0" required />
+          </div>
+        </div>
+        <small class="muted">Actual Cut reduces your remaining balance; Interest is tracked separately.</small>
+        <div class="field-row">
+          <label for="emi-pay-note">Note (optional)</label>
+          <input type="text" id="emi-pay-note" placeholder="e.g. December installment via UPI" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-emi-pay">Cancel</button>
+          <button type="submit" class="btn btn-primary">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: daily-finance-meal-tracker
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: DATA_DIR
+        value: /app/data
+      - key: APP_PASSWORD
+        generateValue: true
